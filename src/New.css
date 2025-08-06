@@ -1,0 +1,54 @@
+.form-container {
+  background: #ffffff;
+  padding: 30px;
+  border-radius: 12px;
+  max-width: 420px;
+  margin: 50px auto;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+  font-family: 'Segoe UI', sans-serif;
+}
+
+.fancy-form input[type="text"],
+.fancy-form input[type="email"] {
+  width: 100%;
+  padding: 12px 15px;
+  margin-bottom: 15px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.fancy-form input[type="text"]:focus,
+.fancy-form input[type="email"]:focus {
+  border-color: #3498db;
+  outline: none;
+  box-shadow: 0 0 5px rgba(52, 152, 219, 0.5);
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 20px;
+  font-size: 15px;
+}
+
+.fancy-form button {
+  background-color: #3498db;
+  color: #fff;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 16px;
+  transition: background-color 0.3s ease;
+}
+
+.fancy-form button:hover {
+  background-color: #2980b9;
+}
+
+.status {
+  margin-top: 15px;
+  font-weight: bold;
+}

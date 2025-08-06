@@ -1,0 +1,152 @@
+.statusu-container {
+  display: flex;
+  height: 100vh;
+  background-color: #000;
+  color: white;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  overflow: hidden;
+}
+
+.statusu-sidebar {
+  width: 280px;
+  background-color: #111;
+  border-right: 1px solid #222;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.statusu-sidebar h3 {
+  font-size: 18px;
+  margin-bottom: 16px;
+}
+
+.statusu-main {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.statusu-upload {
+  background-color: #1e1e1e;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 30px;
+  width: 100%;
+  max-width: 500px;
+  box-shadow: 0 0 12px rgba(255, 255, 255, 0.05);
+}
+
+.statusu-upload h2 {
+  font-size: 22px;
+  margin-bottom: 16px;
+}
+
+.statusu-upload input[type="file"] {
+  margin-bottom: 10px;
+  color: white;
+}
+
+.statusu-upload-btn {
+  background-color: #ff2d55;
+  border: none;
+  color: white;
+  padding: 10px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+  font-weight: bold;
+}
+
+.statusu-upload-btn:hover {
+  background-color: #e0274a;
+}
+
+.statusu-upload-btn:disabled {
+  background-color: #555;
+  cursor: not-allowed;
+}
+
+.statusu-error {
+  color: #ff5c5c;
+  margin-top: 10px;
+}
+
+.statusu-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  align-items: center;
+}
+
+.statusu-card {
+  background-color: #1c1c1c;
+  padding: 0;
+  border-radius: 16px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+  width: 100%;
+  max-width: 500px;
+  position: relative;
+  overflow: hidden;
+}
+
+.statusu-card img,
+.statusu-card video {
+  width: 100%;
+  max-height: 550px;
+  object-fit: cover;
+  display: block;
+}
+
+.statusu-card p {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  font-size: 12px;
+  color: #aaa;
+  background-color: rgba(0, 0, 0, 0.3);
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.statusu-like-btn {
+  position: absolute;
+  bottom: 16px;
+  right: 16px;
+  background-color: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: #ff2d55;
+  font-size: 26px;
+  padding: 8px;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.3s;
+}
+
+.statusu-like-btn:hover {
+  transform: scale(1.2);
+  background-color: rgba(255, 45, 85, 0.2);
+}
+
+.statusu-like-count {
+  position: absolute;
+  bottom: 16px;
+  right: 60px;
+  font-size: 14px;
+  color: #eee;
+}
+
+/* Scrollbars */
+.statusu-sidebar::-webkit-scrollbar,
+.statusu-main::-webkit-scrollbar {
+  width: 8px;
+}
+
+.statusu-sidebar::-webkit-scrollbar-thumb,
+.statusu-main::-webkit-scrollbar-thumb {
+  background-color: #333;
+  border-radius: 4px;
+}

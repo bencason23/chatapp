@@ -1,0 +1,129 @@
+/* Reset and base layout */
+html, body {
+  margin: 0;
+  padding: 0;
+  background-color: #f9f9f9;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto; /* Prevent overflow issues */
+}
+
+/* Scrollable wrapper if content is too tall */
+body {
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+/* Main container */
+.register-container {
+  width: 100%;
+  max-width: 400px;
+  padding: 2rem;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  box-sizing: border-box;
+}
+
+/* Title styling */
+.register-title {
+  text-align: center;
+  margin-bottom: 1.5rem;
+  font-size: 1.5rem;
+  color: #333;
+}
+
+/* Form structure */
+.register-form {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Input field styling */
+.register-input {
+  margin-bottom: 1rem;
+  padding: 10px 12px;
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+/* Submit button */
+.register-button {
+  padding: 12px;
+  background-color: #28a745;
+  color: white;
+  font-size: 16px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.register-button:hover {
+  background-color: #218838;
+}
+
+/* Status text */
+.register-status {
+  margin-top: 1rem;
+  text-align: center;
+  color: green;
+}
+
+/* Image preview section */
+.image-preview {
+  margin: 10px 0;
+  text-align: center;
+}
+
+.preview-img {
+  width: 120px;
+  height: 120px;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 2px solid #ccc;
+}
+
+/* Back link */
+.back-button {
+  background: none;
+  border: none;
+  color: #007bff;
+  font-size: 16px;
+  cursor: pointer;
+  margin-bottom: 10px;
+  text-align: left;
+  padding: 0;
+}
+
+.back-button:hover {
+  text-decoration: underline;
+}
+
+/* Password toggle */
+.password-wrapper {
+  position: relative;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  cursor: pointer;
+  color: #007bff;
+}
+
+/* File upload section */
+.photo-upload {
+  margin: 10px 0;
+}
+
+/* Captcha positioning */
+.captcha-wrapper {
+  margin: 15px 0;
+}
