@@ -15,13 +15,17 @@ import {
   doc,
   where,
 } from 'firebase/firestore';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { onAuthStateChanged } from 'firebase/auth';
 import { useNavigate } from 'react-router-dom';
 import './Chat.css';
-import { FaCog, FaUserPlus, FaMicrophone, FaStop } from 'react-icons/fa';
+import { FaCog, FaUserPlus, FaMicrophone, FaStop, FaPaperclip, FaSpinner } from 'react-icons/fa';
 
 const SECRET_KEY = 'my-secret-key';
 const DEFAULT_AVATAR = 'https://i.ibb.co/2FsfXqM/default-avatar.png';
+
+// CLOUDINARY CONFIGURATION (Replace with your actual keys from Cloudinary Dashboard)
+const CLOUDINARY_CLOUD_NAME = 'dnb8xmy5l';  
+const CLOUDINARY_UPLOAD_PRESET = 'chat_app_uploads'; 
 
 const Chat = () => {
   const [user, setUser] = useState(null);
@@ -40,14 +44,16 @@ const Chat = () => {
   const [overlayUser, setOverlayUser] = useState(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
+  const [isUploadingMedia, setIsUploadingMedia] = useState(false); // Media uploading loader
+  
   const mediaRecorderRef = useRef(null);
   const audioChunksRef = useRef([]);
   const typingTimeout = useRef(null);
   const recordingIntervalRef = useRef(null);
   const messagesEndRef = useRef(null);
+  const fileInputRef = useRef(null); // Reference for hidden file picker
   const navigate = useNavigate();
 
-  // Scroll to bottom of chat
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   };
@@ -108,7 +114,6 @@ const Chat = () => {
 
       contactList.push({ email: contactEmail, uid, name, photoURL, source: 'contact' });
     }
-
     setContacts(contactList);
   };
 
@@ -125,7 +130,6 @@ const Chat = () => {
     });
 
     const senderList = [];
-
     for (let email of sendersSet) {
       let name = '', uid = '', photoURL = '';
       const userSnapshot = await getDocs(
@@ -138,10 +142,8 @@ const Chat = () => {
         uid = userSnapshot.docs[0].id;
         photoURL = userData.photoURL || DEFAULT_AVATAR;
       }
-
       senderList.push({ email, uid, name, photoURL, source: 'message' });
     }
-
     setSenders(senderList);
   };
 
@@ -194,7 +196,6 @@ const Chat = () => {
 
       setMessages(chatMessages);
 
-      // Mark messages as read when they're viewed
       const unread = chatMessages.filter(
         (m) => m.recipientEmail === user.email && !m.read
       );
@@ -259,6 +260,7 @@ const Chat = () => {
     return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
   };
 
+  // Standard Text Message Send
   const sendMessage = async () => {
     if (!input.trim() || !user || !selectedUser) return;
     const encrypted = CryptoJS.AES.encrypt(input, SECRET_KEY).toString();
@@ -268,6 +270,7 @@ const Chat = () => {
       userPhotoURL: user.photoURL || DEFAULT_AVATAR,
       recipientEmail: selectedUser.email,
       encrypted,
+      messageType: 'text',
       delivered: true,
       read: false,
       createdAt: serverTimestamp(),
@@ -276,6 +279,7 @@ const Chat = () => {
     await updateDoc(doc(db, 'users', user.uid), { typingTo: null });
   };
 
+  // Audio Message Send
   const sendAudioMessage = async (audioBlob) => {
     const reader = new FileReader();
     reader.onloadend = async () => {
@@ -286,12 +290,77 @@ const Chat = () => {
         userPhotoURL: user.photoURL || DEFAULT_AVATAR,
         recipientEmail: selectedUser.email,
         audio: base64Audio,
+        messageType: 'audio',
         delivered: true,
         read: false,
         createdAt: serverTimestamp(),
       });
     };
     reader.readAsDataURL(audioBlob);
+  };
+
+  // CLOUDINARY FILE UPLOAD HANDLER
+  const handleMediaUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file || !user || !selectedUser) return;
+
+    // Detect file type
+    const isVideo = file.type.startsWith('video/');
+    const isImage = file.type.startsWith('image/');
+
+    if (!isImage && !isVideo) {
+      alert('Please select a valid image or video file.');
+      return;
+    }
+
+    setIsUploadingMedia(true);
+
+    const resourceType = isVideo ? 'video' : 'image';
+    const cloudinaryUrl = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`;
+
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+
+    try {
+      const response = await fetch(cloudinaryUrl, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) throw new Error('Network response failed');
+
+      const data = await response.json();
+      const mediaUrl = data.secure_url;
+
+      // Create fallback thumbnail logic for faster chat rendering
+      let thumbnailUrl = mediaUrl;
+      if (isVideo) {
+        // Cloudinary handles cross-format conversion via extensions automatically
+        thumbnailUrl = mediaUrl.replace(/\.[^/.]+$/, ".jpg");
+      }
+
+      // Add file to firestore
+      await addDoc(collection(db, 'messages'), {
+        userId: user.uid,
+        userEmail: user.email,
+        userPhotoURL: user.photoURL || DEFAULT_AVATAR,
+        recipientEmail: selectedUser.email,
+        mediaUrl: mediaUrl,
+        thumbnailUrl: thumbnailUrl,
+        messageType: isVideo ? 'video' : 'image',
+        delivered: true,
+        read: false,
+        createdAt: serverTimestamp(),
+      });
+
+    } catch (error) {
+      console.error('Cloudinary upload error:', error);
+      alert('Failed to send media file. Please check connection and settings.');
+    } finally {
+      setIsUploadingMedia(false);
+      if (fileInputRef.current) fileInputRef.current.value = ''; // Reset file input element
+    }
   };
 
   const handleTyping = async (e) => {
@@ -304,25 +373,8 @@ const Chat = () => {
     }, 1500);
   };
 
-  const handleLogout = async () => {
-    if (user) {
-      try {
-        await updateDoc(doc(db, 'users', user.uid), {
-          online: false,
-          lastSeen: serverTimestamp(),
-          typingTo: null,
-        });
-      } catch (e) {
-        console.error('Logout update error:', e);
-      }
-    }
-    await signOut(auth);
-    navigate('/Login');
-  };
-
   const startRecording = async () => {
     if (!selectedUser) return;
-    
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       mediaRecorderRef.current = new MediaRecorder(stream);
@@ -345,7 +397,6 @@ const Chat = () => {
       mediaRecorderRef.current.start();
       setIsRecording(true);
       
-      // Start timer
       recordingIntervalRef.current = setInterval(() => {
         setRecordingTime(prev => prev + 1);
       }, 1000);
@@ -432,39 +483,44 @@ const Chat = () => {
                 const isSender = msg.userEmail === user?.email;
                 const time = formatTimestamp(msg.createdAt);
                 
-                // Read receipt logic
                 let readStatus = '';
                 if (isSender) {
                   if (msg.read) {
-                    readStatus = '✔✔'; // Blue ticks for read messages
+                    readStatus = '✔✔';
                   } else if (msg.delivered) {
-                    readStatus = '✔'; // Single tick for delivered but not read
+                    readStatus = '✔';
                   }
                 }
 
-                if (msg.audio) {
-                  return (
-                    <div key={msg.id} className={`message ${isSender ? 'sent' : 'received'}`}>
-                      <div className="bubble">
-                        <audio controls src={msg.audio} />
-                        <span className="time">
-                          {time} 
-                          {isSender && (
-                            <span className={`read-status ${msg.read ? 'read' : ''}`}>
-                              {readStatus}
-                            </span>
-                          )}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                }
-
-                const decrypted = decryptMessage(msg.encrypted);
+                // Render block based on underlying media or encryption type
                 return (
                   <div key={msg.id} className={`message ${isSender ? 'sent' : 'received'}`}>
                     <div className="bubble">
-                      {decrypted}
+                      
+                      {/* 1. Image Message View */}
+                      {msg.messageType === 'image' || msg.mediaUrl && !msg.audio && !msg.encrypted && !msg.mediaUrl.includes('/video/') ? (
+                        <div className="chat-media-container">
+                          <img src={msg.mediaUrl} alt="Shared attachment" className="chat-media-image" loading="lazy" />
+                        </div>
+                      ) : null}
+
+                      {/* 2. Video Message View */}
+                      {msg.messageType === 'video' || msg.mediaUrl && msg.mediaUrl.includes('/video/') ? (
+                        <div className="chat-media-container">
+                          <video src={msg.mediaUrl} controls className="chat-media-video" poster={msg.thumbnailUrl} />
+                        </div>
+                      ) : null}
+
+                      {/* 3. Audio Message View */}
+                      {msg.audio ? (
+                        <audio controls src={msg.audio} />
+                      ) : null}
+
+                      {/* 4. Encrypted Text Message View */}
+                      {msg.encrypted ? (
+                        <p className="chat-text-content">{decryptMessage(msg.encrypted)}</p>
+                      ) : null}
+
                       <span className="time">
                         {time} 
                         {isSender && (
@@ -497,21 +553,39 @@ const Chat = () => {
                 </div>
               ) : (
                 <>
+                  {/* Hidden Input File Element */}
+                  <input 
+                    type="file" 
+                    ref={fileInputRef} 
+                    style={{ display: 'none' }} 
+                    accept="image/*,video/*" 
+                    onChange={handleMediaUpload}
+                  />
+
+                  {/* Attachment Button */}
+                  <button 
+                    className="attachment-btn" 
+                    onClick={() => fileInputRef.current.click()} 
+                    disabled={!selectedUser || isUploadingMedia}
+                  >
+                    {isUploadingMedia ? <FaSpinner className="spinner-spin" /> : <FaPaperclip />}
+                  </button>
+
                   <input
                     type="text"
-                    placeholder="Type a message"
+                    placeholder={isUploadingMedia ? "Uploading file..." : "Type a message"}
                     value={input}
                     onChange={handleTyping}
-                    disabled={!selectedUser}
+                    disabled={!selectedUser || isUploadingMedia}
                   />
                   <button 
                     onClick={startRecording} 
-                    disabled={!selectedUser}
+                    disabled={!selectedUser || isUploadingMedia}
                     className="record-btn"
                   >
                     <FaMicrophone />
                   </button>
-                  <button onClick={sendMessage} disabled={!selectedUser || !input.trim()}>
+                  <button onClick={sendMessage} disabled={!selectedUser || !input.trim() || isUploadingMedia}>
                     Send
                   </button>
                 </>
@@ -523,7 +597,7 @@ const Chat = () => {
         )}
       </div>
 
-      {/* Contact Overlay */}
+      {/* Contact Overlay Panel */}
       {showOverlay && overlayUser && (
         <div className="overlay">
           <div className="overlay-content">
